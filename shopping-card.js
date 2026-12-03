@@ -306,8 +306,6 @@ class ShoppingCard extends HTMLElement {
 
   disconnectedCallback() {
     this._stopItemSubscription();
-    this._itemSubscriptionFailedEntity = null;
-    this._itemSubscriptionFailedConnection = null;
   }
 
   _hasActiveItemSubscription() {
@@ -319,6 +317,10 @@ class ShoppingCard extends HTMLElement {
   }
 
   _stopItemSubscription() {
+    // A stopped subscription may be retried if the card is reattached or the
+    // connection changes, even when its previous subscribe attempt failed.
+    this._itemSubscriptionFailedEntity = null;
+    this._itemSubscriptionFailedConnection = null;
     this._itemSubscriptionGeneration += 1;
     this._fetchRequestId += 1;
     this._itemSubscriptionPending = false;
