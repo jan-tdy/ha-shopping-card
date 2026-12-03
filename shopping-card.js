@@ -253,6 +253,8 @@ class ShoppingCard extends HTMLElement {
     const stateObj = hass.states[this._config.entity];
     if (!stateObj) {
       this._stopItemSubscription();
+      this._itemSubscriptionFailedEntity = null;
+      this._itemSubscriptionFailedConnection = null;
       this._loaded = true;
       this._items = [];
       this._render();
@@ -304,6 +306,8 @@ class ShoppingCard extends HTMLElement {
 
   disconnectedCallback() {
     this._stopItemSubscription();
+    this._itemSubscriptionFailedEntity = null;
+    this._itemSubscriptionFailedConnection = null;
   }
 
   _hasActiveItemSubscription() {
