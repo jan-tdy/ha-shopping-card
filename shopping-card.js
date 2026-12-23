@@ -118,6 +118,15 @@ function categoryColor(name) {
   return { bg: `hsl(${hue}, 65%, 90%)`, fg: `hsl(${hue}, 65%, 28%)` };
 }
 
+// "1.299,00" / "1,299.00" / "1.299" -> 1299; "1,50" / "1.50" -> 1.5.
+// A trailing separator followed by 1-2 digits is the decimal mark; every other
+// separator is a thousands separator and is dropped.
+function parsePriceNumber(numStr) {
+  const dec = numStr.match(/[.,](\d{1,2})$/);
+  const intPart = (dec ? numStr.slice(0, dec.index) : numStr).replace(/\D/g, "");
+  return parseFloat(dec ? `${intPart}.${dec[1]}` : intPart);
+}
+
 /**
  * Category, price and quantity are not native `todo` item fields, so they
  * are encoded inline in the item's summary text using simple tags:
@@ -155,14 +164,17 @@ function parseItemText(rawSummary) {
     name = name.slice(0, qtyMatch.index) + name.slice(qtyMatch.index + qtyMatch[0].length);
   }
 
+  // A number is either grouped ("1.299,00", "1,299.00", "1.299", "1 299,00" with a
+  // non-breaking space) or plain ("1.50", "1,5", "12"). Grouped is tried first.
+  const NUM = "(?<!\\d)(?:\\d{1,3}(?:[.,\\u00a0\\u202f]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)";
   const priceRegex = new RegExp(
-    `(?:(${CURRENCY_TOKEN})\\s*(\\d+(?:[.,]\\d{1,2})?))|(?:(\\d+(?:[.,]\\d{1,2})?)\\s*(${CURRENCY_TOKEN}))`,
+    `(?:(${CURRENCY_TOKEN})\\s*(${NUM}))|(?:(${NUM})\\s*(${CURRENCY_TOKEN}))`,
     "i"
   );
   const priceMatch = name.match(priceRegex);
   if (priceMatch) {
     const numStr = priceMatch[2] ?? priceMatch[3];
-    const parsed = parseFloat(numStr.replace(",", "."));
+    const parsed = parsePriceNumber(numStr);
     if (!Number.isNaN(parsed)) {
       price = parsed;
       // Keep the token as written so it isn't silently rewritten to the card's currency.
