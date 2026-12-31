@@ -1,0 +1,12 @@
+{
+  "name": "ha-shopping-card",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shopping List Card for Home Assistant",
+  "scripts": {
+    "test": "node _category-tag.test.js && node _currency.test.js && node _dom.test.js && node _quantity-dimension.test.js && node _thousands.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}
