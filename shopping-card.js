@@ -685,6 +685,7 @@ class ShoppingCard extends HTMLElement {
   }
 
   async _renameItem(uid, name, category, price, description, qty) {
+    if (!name || !String(name).trim()) return false;
     // Keep the item's own currency token (e.g. USD) rather than the card default.
     const existing = this._items.find((it) => it.uid === uid);
     const currency = (existing && parseItemText(existing.summary, this._config.currency).currency) || this._config.currency;
@@ -1251,7 +1252,7 @@ class ShoppingCard extends HTMLElement {
     return `<div class="item editing" data-uid="${escapeHtml(item.uid)}">
       <form class="edit-form" data-form="edit" data-uid="${escapeHtml(item.uid)}">
         <div class="edit-row">
-          <input type="text" name="name" class="edit-name" value="${escapeHtml(item.name)}" placeholder="Name" autofocus />
+          <input type="text" name="name" class="edit-name" value="${escapeHtml(item.name)}" placeholder="Name" autofocus required />
           <input type="number" name="qty" class="edit-qty" min="1" step="1" value="${item.qty || 1}" title="Quantity" />
           <input type="text" name="category" class="edit-category" value="${escapeHtml(item.category || "")}" placeholder="Category" list="sc-categories" />
           <input type="number" name="price" class="edit-price" step="0.01" min="0" value="${item.price !== null ? item.price : ""}" placeholder="Price" />
@@ -1653,6 +1654,7 @@ class ShoppingCard extends HTMLElement {
           ])
         );
         const name = (data.get("name") || "").toString().trim();
+        if (!name) return;
         const category = (data.get("category") || "").toString().trim();
         const price = (data.get("price") || "").toString().trim();
         const description = (data.get("description") || "").toString().trim();
