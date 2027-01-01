@@ -133,7 +133,7 @@ function parsePriceNumber(numStr) {
  *   "Milk x2 #Dairy 1.50€"
  * This keeps items fully readable/editable from any other todo UI too.
  */
-function parseItemText(rawSummary) {
+function parseItemText(rawSummary, customCurrency) {
   let name = rawSummary || "";
   let category = null;
   let price = null;
@@ -167,8 +167,14 @@ function parseItemText(rawSummary) {
   // A number is either grouped ("1.299,00", "1,299.00", "1.299", "1 299,00" with a
   // non-breaking space) or plain ("1.50", "1,5", "12"). Grouped is tried first.
   const NUM = "(?<!\\d)(?:\\d{1,3}(?:[.,\\u00a0\\u202f]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)";
+  // The card's configured currency is free text, so besides the built-in tokens also
+  // accept it (regex-escaped), otherwise what buildItemText writes can't be read back.
+  const custom = typeof customCurrency === "string" ? customCurrency.trim() : "";
+  const TOKEN = custom
+    ? `${custom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|${CURRENCY_TOKEN}`
+    : CURRENCY_TOKEN;
   const priceRegex = new RegExp(
-    `(?:(${CURRENCY_TOKEN})\\s*(${NUM}))|(?:(${NUM})\\s*(${CURRENCY_TOKEN}))`,
+    `(?:(${TOKEN})\\s*(${NUM}))|(?:(${NUM})\\s*(${TOKEN}))`,
     "i"
   );
   const priceMatch = name.match(priceRegex);
@@ -594,7 +600,7 @@ class ShoppingCard extends HTMLElement {
     const activeNames = new Set(
       this._items
         .filter((it) => it.status !== "completed")
-        .map((it) => parseItemText(it.summary).name.trim().toLowerCase())
+        .map((it) => parseItemText(it.summary, this._config.currency).name.trim().toLowerCase())
     );
     return Object.entries(this._frequency || {})
       .filter(([key]) => !activeNames.has(key))
@@ -681,7 +687,7 @@ class ShoppingCard extends HTMLElement {
   async _renameItem(uid, name, category, price, description, qty) {
     // Keep the item's own currency token (e.g. USD) rather than the card default.
     const existing = this._items.find((it) => it.uid === uid);
-    const currency = (existing && parseItemText(existing.summary).currency) || this._config.currency;
+    const currency = (existing && parseItemText(existing.summary, this._config.currency).currency) || this._config.currency;
     const text = buildItemText(name, category, price, currency, qty);
     if (!text) return;
     const data = { item: uid, rename: text };
@@ -835,7 +841,7 @@ class ShoppingCard extends HTMLElement {
   // ---------- derived data ----------
 
   _annotateItem(it) {
-    const parsed = parseItemText(it.summary);
+    const parsed = parseItemText(it.summary, this._config.currency);
     const completed = it.status === "completed";
     const lineTotal = parsed.price !== null ? parsed.price * parsed.qty : null;
     return { ...it, ...parsed, description: it.description || "", completed, lineTotal };
@@ -867,7 +873,7 @@ class ShoppingCard extends HTMLElement {
     const predefined = (this._config.categories || []).filter(Boolean);
     const used = new Set();
     this._items.forEach((it) => {
-      const { category } = parseItemText(it.summary);
+      const { category } = parseItemText(it.summary, this._config.currency);
       if (category) used.add(category);
     });
     predefined.forEach((c) => used.delete(c));
